@@ -41,6 +41,13 @@ async function run() {
         await page.locator("#menu-principal").waitFor();
         assert.match(await page.title(), /ITEC/i);
         await page.locator(".pie-aclaracion").waitFor();
+        assert.equal(
+            await page.locator(".whatsapp-flotante").evaluate(enlace =>
+                getComputedStyle(enlace).position
+            ),
+            "fixed",
+            "En escritorio, WhatsApp debe mantener su posición flotante"
+        );
         const textoPie = await page.locator("footer.pie").innerText();
         assert.doesNotMatch(textoPie, /@media\s*\(/i);
         assert.match(textoPie, /Instituto Tecnológico El Molino/);
@@ -107,6 +114,13 @@ async function run() {
                 await boton.evaluate(elemento => elemento === document.activeElement),
                 true,
                 "Al pulsar Escape, el foco debe volver al botón del menú"
+            );
+            assert.equal(
+                await movil.locator(".whatsapp-flotante").evaluate(enlace =>
+                    getComputedStyle(enlace).position
+                ),
+                "static",
+                "WhatsApp no debe cubrir contenido en el viewport móvil"
             );
             const ancho = await movil.evaluate(() => ({
                 documento: document.documentElement.scrollWidth,
@@ -196,6 +210,17 @@ async function run() {
             }));
             assert.ok(medidas.contenido <= medidas.pantalla + 2,
                 "Desbordamiento a 320px: " + medidas.contenido + " > " + medidas.pantalla);
+            const contactoMovil = angosto.locator(".whatsapp-flotante");
+            assert.equal(await contactoMovil.evaluate(enlace =>
+                getComputedStyle(enlace).position
+            ), "static", "WhatsApp debe integrarse al pie a 320px");
+            assert.equal(await contactoMovil.evaluate(enlace =>
+                Boolean(enlace.closest("footer.pie"))
+            ), true, "WhatsApp debe permanecer en el pie de página");
+            assert.match(await contactoMovil.getAttribute("href"), /^https:\/\/wa\.me\//);
+            await contactoMovil.scrollIntoViewIfNeeded();
+            assert.ok(await contactoMovil.isVisible(), "WhatsApp debe ser visible en el pie");
+            await angosto.evaluate(() => window.scrollTo(0, 0));
             await cargarYComprobarImagenes(angosto, "Inicio a 320px");
             await guardarCaptura(angosto, "08-inicio-movil-320.png");
             console.log("OK: sin desbordamiento horizontal a 320px");
