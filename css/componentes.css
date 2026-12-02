@@ -360,11 +360,19 @@
 }
 
 @media (max-width: 500px) {
+    /* En celulares, el acceso a WhatsApp no debe tapar los botones de contenido. */
     .whatsapp-flotante {
-        right: 12px;
-        bottom: 12px;
+        position: static;
+        display: flex;
+        width: fit-content;
+        max-width: calc(100% - 24px);
+        margin: 18px auto 0;
         gap: 8px;
         padding: 10px 14px;
+    }
+
+    .pie {
+        padding-bottom: 24px;
     }
 }
 
