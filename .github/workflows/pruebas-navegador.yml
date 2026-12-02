@@ -1,0 +1,30 @@
+name: Pruebas de navegador
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Instalar Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Ejecutar pruebas con Chromium
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > /tmp/itec-server.log 2>&1 &
+          sleep 2
+          node tests/browser-smoke.cjs
