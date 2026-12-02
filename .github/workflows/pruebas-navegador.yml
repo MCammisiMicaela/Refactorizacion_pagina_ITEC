@@ -27,4 +27,12 @@ jobs:
         run: |
           python3 -m http.server 8000 --bind 127.0.0.1 > /tmp/itec-server.log 2>&1 &
           sleep 2
-          node tests/browser-smoke.cjs
+          QA_SCREENSHOTS_DIR=qa-screenshots node tests/browser-smoke.cjs
+
+      - name: Guardar capturas para revisión visual
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: itec-capturas-qa
+          path: qa-screenshots/
+          if-no-files-found: warn
