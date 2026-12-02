@@ -9,7 +9,8 @@ const capturasDir = process.env.QA_SCREENSHOTS_DIR;
 
 async function cargarYComprobarImagenes(pagina, seccion) {
     const fallas = await pagina.evaluate(async () => {
-        const imagenes = [...document.querySelectorAll("img[src]")];
+        const imagenes = [...document.querySelectorAll("img[src]")]
+            .filter(imagen => imagen.id !== "visor-foto");
         imagenes.forEach(imagen => {
             if (imagen.loading === "lazy") imagen.loading = "eager";
         });
@@ -131,8 +132,21 @@ async function run() {
         await abrirVisor.waitFor();
         await abrirVisor.click();
         assert.equal(await page.locator("#visor-imagen").evaluate(dialogo => dialogo.open), true);
+        assert.equal(
+            await page.locator("#visor-foto").evaluate(async imagen => {
+                try {
+                    await imagen.decode();
+                    return imagen.naturalWidth > 0;
+                } catch {
+                    return false;
+                }
+            }),
+            true,
+            "La imagen ampliada de Infraestructura debe cargar correctamente"
+        );
         await page.keyboard.press("Escape");
         await page.waitForFunction(() => !document.getElementById("visor-imagen").open);
+        await page.waitForFunction(() => !document.getElementById("visor-foto").hasAttribute("src"));
         assert.equal(await abrirVisor.evaluate(elemento => elemento === document.activeElement), true);
         await cargarYComprobarImagenes(page, "Infraestructura");
         await guardarCaptura(page, "04-infraestructura-escritorio.png");
