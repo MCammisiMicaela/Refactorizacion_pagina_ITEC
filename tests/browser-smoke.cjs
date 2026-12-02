@@ -174,7 +174,7 @@ async function run() {
         try {
             const angosto = await contextoAngosto.newPage();
             await angosto.goto(base + "/", { waitUntil: "domcontentloaded" });
-            await angosto.locator("#menu-principal").waitFor();
+            await angosto.locator("#menu-principal").waitFor({ state: "attached" });
             await angosto.locator("#noticias-destacadas .noticia-tarjeta").first().waitFor();
             const medidas = await angosto.evaluate(() => ({
                 contenido: document.documentElement.scrollWidth,
