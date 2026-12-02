@@ -7,6 +7,21 @@ const path = require("node:path");
 const base = "http://127.0.0.1:8000";
 const capturasDir = process.env.QA_SCREENSHOTS_DIR;
 
+async function cargarYComprobarImagenes(pagina, seccion) {
+    const fallas = await pagina.evaluate(async () => {
+        const imagenes = [...document.querySelectorAll("img[src]")];
+        imagenes.forEach(imagen => {
+            if (imagen.loading === "lazy") imagen.loading = "eager";
+        });
+        await Promise.all(imagenes.map(imagen => imagen.decode().catch(() => null)));
+        return imagenes
+            .filter(imagen => imagen.naturalWidth === 0)
+            .map(imagen => imagen.getAttribute("src"));
+    });
+    assert.deepEqual(fallas, [], "Imágenes sin cargar en " + seccion + ": " + fallas.join(", "));
+}
+
+
 async function guardarCaptura(pagina, nombre) {
     if (!capturasDir) return;
     fs.mkdirSync(capturasDir, { recursive: true });
@@ -28,6 +43,8 @@ async function run() {
         const textoPie = await page.locator("footer.pie").innerText();
         assert.doesNotMatch(textoPie, /@media\s*\(/i);
         assert.match(textoPie, /Instituto Tecnológico El Molino/);
+        await page.locator("#noticias-destacadas .noticia-tarjeta").first().waitFor();
+        await cargarYComprobarImagenes(page, "Inicio escritorio");
         await guardarCaptura(page, "01-inicio-escritorio.png");
         console.log("OK: pie sin CSS visible");
         console.log("OK: inicio y navegación compartida");
@@ -65,6 +82,7 @@ async function run() {
         );
         await page.locator(".pie-aclaracion").waitFor();
         assert.doesNotMatch(await page.locator("footer.pie").innerText(), /@media\s*\(/i);
+        await cargarYComprobarImagenes(page, "Contacto");
         await guardarCaptura(page, "02-contacto-validacion.png");
         console.log("OK: validación de formulario de contacto");
 
@@ -95,10 +113,80 @@ async function run() {
             }));
             assert.ok(ancho.documento <= ancho.ventana + 2,
                 `Desbordamiento horizontal móvil: ${ancho.documento} > ${ancho.ventana}`);
+            await movil.locator("#noticias-destacadas .noticia-tarjeta").first().waitFor();
+            await cargarYComprobarImagenes(movil, "Inicio móvil");
             await guardarCaptura(movil, "03-inicio-movil.png");
             console.log("OK: apertura y cierre accesible del menú móvil");
         } finally {
             await contextoMovil.close();
+        }
+
+        // Inspección de páginas vinculadas a los aportes de este proyecto.
+        const infraestructura = await page.goto(base + "/paginas/infraestructura.html", {
+            waitUntil: "domcontentloaded"
+        });
+        assert.equal(infraestructura.status(), 200);
+        await page.locator("main h1").waitFor();
+        const abrirVisor = page.locator(".espacio-imagen-boton").first();
+        await abrirVisor.waitFor();
+        await abrirVisor.click();
+        assert.equal(await page.locator("#visor-imagen").evaluate(dialogo => dialogo.open), true);
+        await page.keyboard.press("Escape");
+        await page.waitForFunction(() => !document.getElementById("visor-imagen").open);
+        assert.equal(await abrirVisor.evaluate(elemento => elemento === document.activeElement), true);
+        await cargarYComprobarImagenes(page, "Infraestructura");
+        await guardarCaptura(page, "04-infraestructura-escritorio.png");
+        console.log("OK: Infraestructura y visor accesible");
+
+        const tecnicaturas = await page.goto(base + "/paginas/tecnicaturas.html", {
+            waitUntil: "domcontentloaded"
+        });
+        assert.equal(tecnicaturas.status(), 200);
+        await page.locator("main h1").waitFor();
+        assert.ok(await page.locator('a[href*="carreras/"]').count() >= 6);
+        await cargarYComprobarImagenes(page, "Tecnicaturas");
+        await guardarCaptura(page, "05-tecnicaturas-escritorio.png");
+        console.log("OK: seis enlaces de tecnicaturas");
+
+        const servicios = await page.goto(base + "/paginas/servicios.html", {
+            waitUntil: "domcontentloaded"
+        });
+        assert.equal(servicios.status(), 200);
+        await page.locator("#servicios-tecnologicos").waitFor();
+        await cargarYComprobarImagenes(page, "Servicios para empresas");
+        await guardarCaptura(page, "06-servicios-escritorio.png");
+        console.log("OK: Servicios para empresas");
+
+        const carrera = await page.goto(base + "/paginas/carreras/desarrollo-software.html", {
+            waitUntil: "domcontentloaded"
+        });
+        assert.equal(carrera.status(), 200);
+        await page.locator("main h1").waitFor();
+        await cargarYComprobarImagenes(page, "Detalle Desarrollo de Software");
+        await guardarCaptura(page, "07-desarrollo-software.png");
+        console.log("OK: página de Desarrollo de Software");
+
+        const contextoAngosto = await browser.newContext({
+            viewport: { width: 320, height: 720 },
+            isMobile: true,
+            hasTouch: true
+        });
+        try {
+            const angosto = await contextoAngosto.newPage();
+            await angosto.goto(base + "/", { waitUntil: "domcontentloaded" });
+            await angosto.locator("#menu-principal").waitFor();
+            await angosto.locator("#noticias-destacadas .noticia-tarjeta").first().waitFor();
+            const medidas = await angosto.evaluate(() => ({
+                contenido: document.documentElement.scrollWidth,
+                pantalla: window.innerWidth
+            }));
+            assert.ok(medidas.contenido <= medidas.pantalla + 2,
+                "Desbordamiento a 320px: " + medidas.contenido + " > " + medidas.pantalla);
+            await cargarYComprobarImagenes(angosto, "Inicio a 320px");
+            await guardarCaptura(angosto, "08-inicio-movil-320.png");
+            console.log("OK: sin desbordamiento horizontal a 320px");
+        } finally {
+            await contextoAngosto.close();
         }
     } finally {
         await browser.close();

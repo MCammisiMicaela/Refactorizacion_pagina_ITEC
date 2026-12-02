@@ -169,7 +169,7 @@ El repositorio incluye pruebas automatizadas con el módulo nativo de Node.js, s
 - **Búsqueda general:** normalización de tildes, mayúsculas y espacios; enlaces del índice que apuntan a archivos existentes.
 - **Noticias:** búsqueda sin tildes, combinación de filtros, orden por fecha y estructura del contenido, incluidas las imágenes.
 - **Integración continua:** el flujo [Pruebas del sitio](https://github.com/MCammisiMicaela/Refactorizacion_pagina_ITEC/actions/workflows/pruebas.yml) verifica la sintaxis JavaScript y ejecuta las pruebas en cada push y pull request a `main`.
-- **Pruebas de navegador:** el flujo [Pruebas de navegador](https://github.com/MCammisiMicaela/Refactorizacion_pagina_ITEC/actions/workflows/pruebas-navegador.yml) ejecuta Chromium/Playwright sobre un servidor local. Comprueba navegación, búsqueda, noticias, formulario de contacto, menú móvil y que el pie no muestre CSS como texto; verifica el foco al cerrar con Escape y el desbordamiento horizontal en móvil. Publica capturas de escritorio y móvil como artefactos para una revisión visual posterior.
+- **Pruebas de navegador:** el flujo [Pruebas de navegador](https://github.com/MCammisiMicaela/Refactorizacion_pagina_ITEC/actions/workflows/pruebas-navegador.yml) ejecuta Chromium/Playwright sobre un servidor local. Verifica navegación, búsqueda, noticias, contacto, menú y foco con Escape, imágenes diferidas, la galería de Infraestructura, las seis tecnicaturas, Servicios para empresas, Desarrollo de Software y pantallas móviles de 390 y 320 px. Publica ocho capturas de las pantallas verificadas como artefacto descargable.
 
 Para ejecutar las pruebas localmente, con Node.js instalado, desde la carpeta principal:
 
