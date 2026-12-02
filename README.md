@@ -162,6 +162,30 @@ También puede ejecutarse utilizando la extensión **Live Server** de Visual Stu
 
 Acceder a **http://localhost:8000/** desde el navegador.
 
+## Pruebas y control de calidad
+
+El repositorio incluye pruebas automatizadas con el módulo nativo de Node.js, sin dependencias externas. Las pruebas ejecutan la lógica real de los buscadores y filtros en un entorno de prueba, y comprueban la integridad de los datos y enlaces locales.
+
+- **Búsqueda general:** normalización de tildes, mayúsculas y espacios; enlaces del índice que apuntan a archivos existentes.
+- **Noticias:** búsqueda sin tildes, combinación de filtros, orden por fecha y estructura del contenido, incluidas las imágenes.
+- **Integración continua:** el flujo [Pruebas del sitio](https://github.com/MCammisiMicaela/Refactorizacion_pagina_ITEC/actions/workflows/pruebas.yml) verifica la sintaxis JavaScript y ejecuta las pruebas en cada push y pull request a `main`.
+
+Para ejecutar las pruebas localmente, con Node.js instalado, desde la carpeta principal:
+
+```bash
+node --test tests/*.test.cjs
+```
+
+### Checklist manual pendiente
+
+Las pruebas automatizadas no sustituyen una revisión visual y de accesibilidad en el navegador. Antes de cerrar la verificación funcional, comprobar:
+
+- [ ] Navegación y submenús en escritorio y celular.
+- [ ] Uso completo con teclado y cierre de menú con Escape.
+- [ ] Buscador, noticias y filtros con y sin coincidencias.
+- [ ] Formularios con datos válidos e inválidos y sus mensajes accesibles.
+- [ ] Presentación responsive, imágenes y enlaces de las distintas páginas.
+
 ## Equipo de desarrollo
 
 El proyecto fue realizado por estudiantes de tercer año de la **Tecnicatura Superior en Desarrollo de Software**:
