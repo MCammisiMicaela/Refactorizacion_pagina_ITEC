@@ -18,9 +18,9 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Instalar Playwright
+      - name: Instalar Playwright y axe-core
         run: |
-          npm install --no-save playwright
+          npm install --no-save playwright @axe-core/playwright
           npx playwright install --with-deps chromium
 
       - name: Ejecutar pruebas con Chromium
@@ -29,10 +29,16 @@ jobs:
           sleep 2
           QA_SCREENSHOTS_DIR=qa-screenshots node tests/browser-smoke.cjs
 
-      - name: Guardar capturas para revisión visual
+      - name: Auditar accesibilidad con axe-core
+        if: success()
+        run: QA_ACCESSIBILITY_DIR=qa-accessibility node tests/browser-accessibility.cjs
+
+      - name: Guardar capturas e informe de accesibilidad
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: itec-capturas-qa
-          path: qa-screenshots/
+          name: itec-capturas-y-accesibilidad
+          path: |
+            qa-screenshots/
+            qa-accessibility/
           if-no-files-found: warn
