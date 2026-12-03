@@ -88,11 +88,37 @@ async function run() {
             await page.locator("#nombre").getAttribute("aria-invalid"),
             "true"
         );
+        assert.match(
+            await page.locator("#nombre").getAttribute("aria-describedby") || "",
+            /\\berror-nombre\\b/,
+            "El campo inválido debe estar asociado con su mensaje de error"
+        );
+        assert.match(await page.locator("#error-nombre").innerText(), /Ingresá tu nombre/);
+        assert.equal(await page.locator("#resultado-formulario").getAttribute("data-estado"), "error");
+        assert.equal(await page.evaluate(() =>
+            getComputedStyle(document.getElementById("resultado-formulario")).color ===
+            getComputedStyle(document.getElementById("error-nombre")).color
+        ), true, "El aviso de error debe usar el mismo color que los errores de campo");
         await page.locator(".pie-aclaracion").waitFor();
         assert.doesNotMatch(await page.locator("footer.pie").innerText(), /@media\s*\(/i);
         await cargarYComprobarImagenes(page, "Contacto");
         await guardarCaptura(page, "02-contacto-validacion.png");
-        console.log("OK: validación de formulario de contacto");
+
+        // Tras completar los campos, la consulta debe prepararse sin errores.
+        await page.locator("#nombre").fill("Persona de prueba");
+        await page.locator("#correo").fill("prueba@example.com");
+        await page.locator("#motivo").selectOption("Inscripciones");
+        await page.locator("#mensaje").fill("Necesito información sobre la inscripción.");
+        await page.locator("#aceptacion").check();
+        assert.equal(await page.locator("#resultado-formulario").getAttribute("data-estado"), null);
+        await page.locator("#formulario-contacto button[type=submit]").click();
+        assert.equal(await page.locator("#resultado-formulario").getAttribute("data-estado"), "listo");
+        assert.match(
+            await page.locator("#resultado-formulario").innerText(),
+            /La consulta está preparada/
+        );
+        assert.equal(await page.locator("#nombre").getAttribute("aria-invalid"), "false");
+        console.log("OK: mensajes accesibles de error y preparación de consulta");
 
         // Menú móvil: abre, anuncia su estado y cierra con Escape.
         const contextoMovil = await browser.newContext({
