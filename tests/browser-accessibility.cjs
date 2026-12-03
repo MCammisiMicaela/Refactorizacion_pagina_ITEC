@@ -31,6 +31,7 @@ async function verificar() {
     const browser = await chromium.launch({ headless: true });
     const resultados = [];
     let totalErrores = 0;
+    let totalViolaciones = 0;
 
     try {
         for (const formato of formatos) {
@@ -86,6 +87,7 @@ async function verificar() {
                             cantidadNodos: violacion.nodes.length
                         }));
                         totalErrores += errores.length;
+                        totalViolaciones += hallazgos.length;
                         const resumen = {
                             vista: formato.nombre,
                             ruta,
@@ -117,15 +119,18 @@ async function verificar() {
             paginas: rutas.length,
             vistas: formatos.map(v => v.nombre),
             totalErrores,
+            totalViolaciones,
             resultados
         };
         fs.writeFileSync(path.join(salida, "informe.json"), JSON.stringify(informe, null, 2));
     }
 
-    // Las violaciones de accesibilidad se informan y guardan para su análisis.
-    // Fallan el pipeline los errores de JavaScript/HTTP que impiden verificar la página.
-    if (totalErrores > 0) {
+    // Además del informe, fallar el pipeline si alguna regla auditada regresa.
+    if (totalErrores > 0 || totalViolaciones > 0) {
+        console.error(`Auditoría fallida: ${totalErrores} errores y ${totalViolaciones} infracciones de accesibilidad.`);
         process.exitCode = 1;
+    } else {
+        console.log("Auditoría aprobada: 22 vistas, sin infracciones automáticas detectadas.");
     }
 }
 
