@@ -90,7 +90,7 @@ async function run() {
         );
         assert.match(
             await page.locator("#nombre").getAttribute("aria-describedby") || "",
-            /\\berror-nombre\\b/,
+            /\berror-nombre\b/,
             "El campo inválido debe estar asociado con su mensaje de error"
         );
         assert.match(await page.locator("#error-nombre").innerText(), /Ingresá tu nombre/);
