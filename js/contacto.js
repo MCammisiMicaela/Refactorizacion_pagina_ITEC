@@ -156,6 +156,7 @@ if (formulario && resultado) {
 
         entrada.addEventListener(evento, () => {
             resultado.textContent = "";
+            delete resultado.dataset.estado;
 
             if (entrada.getAttribute("aria-invalid") === "true") {
                 mostrarError(id, "");
@@ -166,6 +167,7 @@ if (formulario && resultado) {
     formulario.addEventListener("submit", evento => {
         evento.preventDefault();
         resultado.textContent = "";
+        delete resultado.dataset.estado;
 
         const nombre = document.getElementById("nombre").value.trim();
         const correo = document.getElementById("correo").value.trim();
@@ -241,6 +243,7 @@ if (formulario && resultado) {
         );
 
         if (primerCampoConError) {
+            resultado.dataset.estado = "error";
             resultado.textContent =
                 "Revisá los campos indicados antes de continuar.";
 
@@ -265,6 +268,7 @@ if (formulario && resultado) {
             `?subject=${encodeURIComponent(asunto)}` +
             `&body=${encodeURIComponent(cuerpo)}`;
 
+        resultado.dataset.estado = "listo";
         resultado.textContent =
             "La consulta está preparada. Se intentará abrir tu aplicación " +
             "de correo: revisá el mensaje y presioná Enviar allí. " +

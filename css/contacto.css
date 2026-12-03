@@ -274,9 +274,17 @@
 
 #resultado-formulario {
     margin: 12px 0 0;
-    color: var(--verde-exito);
+    color: var(--texto-secundario);
     font-size: 13px;
     line-height: 1.5;
+}
+
+#resultado-formulario[data-estado="error"] {
+    color: var(--rojo-oscuro);
+}
+
+#resultado-formulario[data-estado="listo"] {
+    color: var(--verde-exito);
 }
 
 #resultado-formulario:empty {

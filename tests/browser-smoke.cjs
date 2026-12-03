@@ -9,7 +9,8 @@ const capturasDir = process.env.QA_SCREENSHOTS_DIR;
 
 async function cargarYComprobarImagenes(pagina, seccion) {
     const fallas = await pagina.evaluate(async () => {
-        const imagenes = [...document.querySelectorAll("img[src]")];
+        const imagenes = [...document.querySelectorAll("img[src]")]
+            .filter(imagen => imagen.id !== "visor-foto");
         imagenes.forEach(imagen => {
             if (imagen.loading === "lazy") imagen.loading = "eager";
         });
@@ -40,6 +41,13 @@ async function run() {
         await page.locator("#menu-principal").waitFor();
         assert.match(await page.title(), /ITEC/i);
         await page.locator(".pie-aclaracion").waitFor();
+        assert.equal(
+            await page.locator(".whatsapp-flotante").evaluate(enlace =>
+                getComputedStyle(enlace).position
+            ),
+            "fixed",
+            "En escritorio, WhatsApp debe mantener su posición flotante"
+        );
         const textoPie = await page.locator("footer.pie").innerText();
         assert.doesNotMatch(textoPie, /@media\s*\(/i);
         assert.match(textoPie, /Instituto Tecnológico El Molino/);
@@ -48,6 +56,28 @@ async function run() {
         await guardarCaptura(page, "01-inicio-escritorio.png");
         console.log("OK: pie sin CSS visible");
         console.log("OK: inicio y navegación compartida");
+
+        // Las personas que navegan con teclado pueden abrir y cerrar submenús.
+        const resumenInstitucional = page.locator(".menu-grupo summary").first();
+        await resumenInstitucional.focus();
+        await page.keyboard.press("Enter");
+        assert.equal(
+            await page.locator(".menu-grupo").first().evaluate(grupo => grupo.open),
+            true,
+            "Enter debe abrir un submenú"
+        );
+        await page.keyboard.press("Escape");
+        assert.equal(
+            await page.locator(".menu-grupo").first().evaluate(grupo => grupo.open),
+            false,
+            "Escape debe cerrar el submenú"
+        );
+        assert.equal(
+            await resumenInstitucional.evaluate(elemento => elemento === document.activeElement),
+            true,
+            "Escape debe restituir el foco al encabezado del submenú"
+        );
+        console.log("OK: navegación de submenús con teclado");
 
         // El buscador debe encontrar contenidos del índice de búsqueda.
         const busqueda = await page.goto(
@@ -71,6 +101,68 @@ async function run() {
         );
         console.log("OK: noticias y búsqueda sin coincidencias");
 
+        // Los filtros de capacitaciones deben permitir recuperar todos los resultados.
+        const paginaCapacitaciones = await page.goto(base + "/paginas/capacitaciones.html", {
+            waitUntil: "domcontentloaded"
+        });
+        assert.equal(paginaCapacitaciones.status(), 200);
+        await page.locator("#grid-capacitaciones .tarjeta-capacitacion").first().waitFor();
+        const ofertasIniciales = await page.locator("#grid-capacitaciones .tarjeta-capacitacion").count();
+        assert.ok(ofertasIniciales > 0);
+        await page.locator("#busqueda-texto").fill("zzz-sin-coincidencias-itec-xyz");
+        await page.locator("#grid-capacitaciones .sin-resultados").waitFor();
+        assert.match(await page.locator("#estado-capacitaciones").innerText(), /No se encontraron/);
+        await page.locator("#grid-capacitaciones .sin-resultados button").click();
+        assert.equal(await page.locator("#busqueda-texto").inputValue(), "");
+        assert.equal(await page.locator("#grid-capacitaciones .tarjeta-capacitacion").count(), ofertasIniciales);
+
+        // El modal de una propuesta debe abrirse, tener contenido y cerrar con Escape.
+        await page.locator("#grid-capacitaciones .boton-detalle").first().click();
+        assert.equal(await page.locator("#modal-detalle").evaluate(dialogo => dialogo.open), true);
+        assert.ok((await page.locator("#modal-detalle-titulo").innerText()).trim().length > 0);
+        await page.keyboard.press("Escape");
+        await page.waitForFunction(() => !document.getElementById("modal-detalle").open);
+        await guardarCaptura(page, "09-capacitaciones-escritorio.png");
+        console.log("OK: filtros, restablecimiento y modal de capacitaciones");
+
+        // La preinscripción es una simulación: valida, pero no guarda ni envía información.
+        const ingreso = await page.goto(base + "/paginas/ingresantes.html", {
+            waitUntil: "domcontentloaded"
+        });
+        assert.equal(ingreso.status(), 200);
+        await page.locator("#simular-preinscripcion").click();
+        assert.match(
+            await page.locator("#estado-preinscripcion").innerText(),
+            /Revisá los campos obligatorios/
+        );
+        await page.locator("#carrera-preinscripcion").selectOption("desarrollo-software");
+        await page.locator("#nombre-preinscripcion").fill("Persona de prueba");
+        await page.locator("#correo-preinscripcion").fill("prueba@example.com");
+        await page.locator("#confirmacion-demo").check();
+        await page.locator("#simular-preinscripcion").click();
+        assert.match(
+            await page.locator("#estado-preinscripcion").innerText(),
+            /Simulación completada para Desarrollo de Software/
+        );
+        assert.match(
+            await page.locator("#estado-preinscripcion").innerText(),
+            /no se enviaron ni se guardaron/i
+        );
+        await guardarCaptura(page, "10-ingresantes-simulacion.png");
+        console.log("OK: validación y simulación de preinscripción");
+
+        // El boletín es una demostración, sin registro real de suscriptores.
+        await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+        await page.locator("#formulario-boletin button[type=submit]").click();
+        assert.equal(await page.locator("#boletin-nombre").getAttribute("aria-invalid"), "true");
+        assert.match(await page.locator("#resultado-boletin").innerText(), /Revisá los campos/);
+        await page.locator("#boletin-nombre").fill("Persona de prueba");
+        await page.locator("#boletin-correo").fill("prueba@example.com");
+        await page.locator("#formulario-boletin button[type=submit]").click();
+        assert.match(await page.locator("#resultado-boletin").innerText(), /Demostración completada/);
+        assert.equal(await page.locator("#boletin-correo").inputValue(), "");
+        console.log("OK: formulario de novedades sin almacenamiento");
+
         // Los campos inválidos de contacto deben mostrar mensajes accesibles.
         await page.goto(base + "/paginas/contacto.html", {
             waitUntil: "domcontentloaded"
@@ -80,11 +172,37 @@ async function run() {
             await page.locator("#nombre").getAttribute("aria-invalid"),
             "true"
         );
+        assert.match(
+            await page.locator("#nombre").getAttribute("aria-describedby") || "",
+            /\berror-nombre\b/,
+            "El campo inválido debe estar asociado con su mensaje de error"
+        );
+        assert.match(await page.locator("#error-nombre").innerText(), /Ingresá tu nombre/);
+        assert.equal(await page.locator("#resultado-formulario").getAttribute("data-estado"), "error");
+        assert.equal(await page.evaluate(() =>
+            getComputedStyle(document.getElementById("resultado-formulario")).color ===
+            getComputedStyle(document.getElementById("error-nombre")).color
+        ), true, "El aviso de error debe usar el mismo color que los errores de campo");
         await page.locator(".pie-aclaracion").waitFor();
         assert.doesNotMatch(await page.locator("footer.pie").innerText(), /@media\s*\(/i);
         await cargarYComprobarImagenes(page, "Contacto");
         await guardarCaptura(page, "02-contacto-validacion.png");
-        console.log("OK: validación de formulario de contacto");
+
+        // Tras completar los campos, la consulta debe prepararse sin errores.
+        await page.locator("#nombre").fill("Persona de prueba");
+        await page.locator("#correo").fill("prueba@example.com");
+        await page.locator("#motivo").selectOption("Inscripciones");
+        await page.locator("#mensaje").fill("Necesito información sobre la inscripción.");
+        await page.locator("#aceptacion").check();
+        assert.equal(await page.locator("#resultado-formulario").getAttribute("data-estado"), null);
+        await page.locator("#formulario-contacto button[type=submit]").click();
+        assert.equal(await page.locator("#resultado-formulario").getAttribute("data-estado"), "listo");
+        assert.match(
+            await page.locator("#resultado-formulario").innerText(),
+            /La consulta está preparada/
+        );
+        assert.equal(await page.locator("#nombre").getAttribute("aria-invalid"), "false");
+        console.log("OK: mensajes accesibles de error y preparación de consulta");
 
         // Menú móvil: abre, anuncia su estado y cierra con Escape.
         const contextoMovil = await browser.newContext({
@@ -106,6 +224,13 @@ async function run() {
                 await boton.evaluate(elemento => elemento === document.activeElement),
                 true,
                 "Al pulsar Escape, el foco debe volver al botón del menú"
+            );
+            assert.equal(
+                await movil.locator(".whatsapp-flotante").evaluate(enlace =>
+                    getComputedStyle(enlace).position
+                ),
+                "static",
+                "WhatsApp no debe cubrir contenido en el viewport móvil"
             );
             const ancho = await movil.evaluate(() => ({
                 documento: document.documentElement.scrollWidth,
@@ -131,8 +256,21 @@ async function run() {
         await abrirVisor.waitFor();
         await abrirVisor.click();
         assert.equal(await page.locator("#visor-imagen").evaluate(dialogo => dialogo.open), true);
+        assert.equal(
+            await page.locator("#visor-foto").evaluate(async imagen => {
+                try {
+                    await imagen.decode();
+                    return imagen.naturalWidth > 0;
+                } catch {
+                    return false;
+                }
+            }),
+            true,
+            "La imagen ampliada de Infraestructura debe cargar correctamente"
+        );
         await page.keyboard.press("Escape");
         await page.waitForFunction(() => !document.getElementById("visor-imagen").open);
+        await page.waitForFunction(() => !document.getElementById("visor-foto").hasAttribute("src"));
         assert.equal(await abrirVisor.evaluate(elemento => elemento === document.activeElement), true);
         await cargarYComprobarImagenes(page, "Infraestructura");
         await guardarCaptura(page, "04-infraestructura-escritorio.png");
@@ -182,6 +320,17 @@ async function run() {
             }));
             assert.ok(medidas.contenido <= medidas.pantalla + 2,
                 "Desbordamiento a 320px: " + medidas.contenido + " > " + medidas.pantalla);
+            const contactoMovil = angosto.locator(".whatsapp-flotante");
+            assert.equal(await contactoMovil.evaluate(enlace =>
+                getComputedStyle(enlace).position
+            ), "static", "WhatsApp debe integrarse al pie a 320px");
+            assert.equal(await contactoMovil.evaluate(enlace =>
+                Boolean(enlace.closest("footer.pie"))
+            ), true, "WhatsApp debe permanecer en el pie de página");
+            assert.match(await contactoMovil.getAttribute("href"), /^https:\/\/wa\.me\//);
+            await contactoMovil.scrollIntoViewIfNeeded();
+            assert.ok(await contactoMovil.isVisible(), "WhatsApp debe ser visible en el pie");
+            await angosto.evaluate(() => window.scrollTo(0, 0));
             await cargarYComprobarImagenes(angosto, "Inicio a 320px");
             await guardarCaptura(angosto, "08-inicio-movil-320.png");
             console.log("OK: sin desbordamiento horizontal a 320px");

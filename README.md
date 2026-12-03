@@ -164,17 +164,32 @@ Acceder a **http://localhost:8000/** desde el navegador.
 
 ## Pruebas y control de calidad
 
-El repositorio incluye pruebas automatizadas con el módulo nativo de Node.js, sin dependencias externas. Las pruebas ejecutan la lógica real de los buscadores y filtros en un entorno de prueba, y comprueban la integridad de los datos y enlaces locales.
+El repositorio incluye pruebas automatizadas con el módulo nativo de Node.js, sin dependencias externas para las pruebas unitarias y de integridad. También ejecuta pruebas funcionales en Chromium mediante Playwright.
 
 - **Búsqueda general:** normalización de tildes, mayúsculas y espacios; enlaces del índice que apuntan a archivos existentes.
 - **Noticias:** búsqueda sin tildes, combinación de filtros, orden por fecha y estructura del contenido, incluidas las imágenes.
+- **Enlaces y recursos:** `tests/enlaces.test.cjs` comprueba las referencias a archivos locales y las anclas de las páginas HTML y de la estructura compartida.
 - **Integración continua:** el flujo [Pruebas del sitio](https://github.com/MCammisiMicaela/Refactorizacion_pagina_ITEC/actions/workflows/pruebas.yml) verifica la sintaxis JavaScript y ejecuta las pruebas en cada push y pull request a `main`.
-- **Pruebas de navegador:** el flujo [Pruebas de navegador](https://github.com/MCammisiMicaela/Refactorizacion_pagina_ITEC/actions/workflows/pruebas-navegador.yml) ejecuta Chromium/Playwright sobre un servidor local. Verifica navegación, búsqueda, noticias, contacto, menú y foco con Escape, imágenes diferidas, la galería de Infraestructura, las seis tecnicaturas, Servicios para empresas, Desarrollo de Software y pantallas móviles de 390 y 320 px. Publica ocho capturas de las pantallas verificadas como artefacto descargable.
+- **Pruebas de navegador:** el flujo [Pruebas de navegador](https://github.com/MCammisiMicaela/Refactorizacion_pagina_ITEC/actions/workflows/pruebas-navegador.yml) ejecuta Chromium/Playwright sobre un servidor local. Verifica navegación y submenús con teclado/Escape, búsqueda, noticias, validación y preparación de consultas, el formulario de novedades, los filtros y el modal de Capacitaciones, la simulación de preinscripción, la galería de Infraestructura, las seis tecnicaturas, Servicios para empresas, Desarrollo de Software y pantallas móviles de 390 y 320 px. Publica diez capturas de las pantallas verificadas como artefacto descargable.
+- **Auditoría automatizada de accesibilidad:** `tests/browser-accessibility.cjs` ejecuta axe-core sobre 11 secciones, tanto a 1280 px como a 390 px (22 vistas). Comprueba automáticamente reglas WCAG 2.0, 2.1 y 2.2 A/AA, además de errores JavaScript y respuestas HTTP locales fallidas. La ejecución auditada del 2 de diciembre de 2026 no detectó infracciones en esas vistas. Cada Pull Request vuelve a ejecutar el control y publica el informe JSON junto con las capturas; una infracción futura hace fallar el flujo. Esto no sustituye las pruebas con lectores de pantalla ni dispositivos físicos.
 
-Para ejecutar las pruebas localmente, con Node.js instalado, desde la carpeta principal:
+Para ejecutar las pruebas unitarias y de integridad localmente, con Node.js instalado, desde la carpeta principal:
 
 ```bash
 node --test tests/*.test.cjs
+```
+
+Para ejecutar también las pruebas de navegador, instalá Playwright y Chromium:
+
+```bash
+npm install --no-save playwright
+npx playwright install chromium
+```
+
+Con un servidor HTTP local ejecutándose en el puerto 8000, desde otra terminal:
+
+```bash
+node tests/browser-smoke.cjs
 ```
 
 ### Checklist manual pendiente
