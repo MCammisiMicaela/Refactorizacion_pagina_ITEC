@@ -57,6 +57,28 @@ async function run() {
         console.log("OK: pie sin CSS visible");
         console.log("OK: inicio y navegación compartida");
 
+        // Las personas que navegan con teclado pueden abrir y cerrar submenús.
+        const resumenInstitucional = page.locator(".menu-grupo summary").first();
+        await resumenInstitucional.focus();
+        await page.keyboard.press("Enter");
+        assert.equal(
+            await page.locator(".menu-grupo").first().evaluate(grupo => grupo.open),
+            true,
+            "Enter debe abrir un submenú"
+        );
+        await page.keyboard.press("Escape");
+        assert.equal(
+            await page.locator(".menu-grupo").first().evaluate(grupo => grupo.open),
+            false,
+            "Escape debe cerrar el submenú"
+        );
+        assert.equal(
+            await resumenInstitucional.evaluate(elemento => elemento === document.activeElement),
+            true,
+            "Escape debe restituir el foco al encabezado del submenú"
+        );
+        console.log("OK: navegación de submenús con teclado");
+
         // El buscador debe encontrar contenidos del índice de búsqueda.
         const busqueda = await page.goto(
             base + "/paginas/buscar.html?q=tecnicatura",
