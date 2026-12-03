@@ -101,6 +101,68 @@ async function run() {
         );
         console.log("OK: noticias y búsqueda sin coincidencias");
 
+        // Los filtros de capacitaciones deben permitir recuperar todos los resultados.
+        const paginaCapacitaciones = await page.goto(base + "/paginas/capacitaciones.html", {
+            waitUntil: "domcontentloaded"
+        });
+        assert.equal(paginaCapacitaciones.status(), 200);
+        await page.locator("#grid-capacitaciones .tarjeta-capacitacion").first().waitFor();
+        const ofertasIniciales = await page.locator("#grid-capacitaciones .tarjeta-capacitacion").count();
+        assert.ok(ofertasIniciales > 0);
+        await page.locator("#busqueda-texto").fill("zzz-sin-coincidencias-itec-xyz");
+        await page.locator("#grid-capacitaciones .sin-resultados").waitFor();
+        assert.match(await page.locator("#estado-capacitaciones").innerText(), /No se encontraron/);
+        await page.locator("#grid-capacitaciones .sin-resultados button").click();
+        assert.equal(await page.locator("#busqueda-texto").inputValue(), "");
+        assert.equal(await page.locator("#grid-capacitaciones .tarjeta-capacitacion").count(), ofertasIniciales);
+
+        // El modal de una propuesta debe abrirse, tener contenido y cerrar con Escape.
+        await page.locator("#grid-capacitaciones .boton-detalle").first().click();
+        assert.equal(await page.locator("#modal-detalle").evaluate(dialogo => dialogo.open), true);
+        assert.ok((await page.locator("#modal-detalle-titulo").innerText()).trim().length > 0);
+        await page.keyboard.press("Escape");
+        await page.waitForFunction(() => !document.getElementById("modal-detalle").open);
+        await guardarCaptura(page, "09-capacitaciones-escritorio.png");
+        console.log("OK: filtros, restablecimiento y modal de capacitaciones");
+
+        // La preinscripción es una simulación: valida, pero no guarda ni envía información.
+        const ingreso = await page.goto(base + "/paginas/ingresantes.html", {
+            waitUntil: "domcontentloaded"
+        });
+        assert.equal(ingreso.status(), 200);
+        await page.locator("#simular-preinscripcion").click();
+        assert.match(
+            await page.locator("#estado-preinscripcion").innerText(),
+            /Revisá los campos obligatorios/
+        );
+        await page.locator("#carrera-preinscripcion").selectOption("desarrollo-software");
+        await page.locator("#nombre-preinscripcion").fill("Persona de prueba");
+        await page.locator("#correo-preinscripcion").fill("prueba@example.com");
+        await page.locator("#confirmacion-demo").check();
+        await page.locator("#simular-preinscripcion").click();
+        assert.match(
+            await page.locator("#estado-preinscripcion").innerText(),
+            /Simulación completada para Desarrollo de Software/
+        );
+        assert.match(
+            await page.locator("#estado-preinscripcion").innerText(),
+            /no se enviaron ni se guardaron/i
+        );
+        await guardarCaptura(page, "10-ingresantes-simulacion.png");
+        console.log("OK: validación y simulación de preinscripción");
+
+        // El boletín es una demostración, sin registro real de suscriptores.
+        await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+        await page.locator("#formulario-boletin button[type=submit]").click();
+        assert.equal(await page.locator("#boletin-nombre").getAttribute("aria-invalid"), "true");
+        assert.match(await page.locator("#resultado-boletin").innerText(), /Revisá los campos/);
+        await page.locator("#boletin-nombre").fill("Persona de prueba");
+        await page.locator("#boletin-correo").fill("prueba@example.com");
+        await page.locator("#formulario-boletin button[type=submit]").click();
+        assert.match(await page.locator("#resultado-boletin").innerText(), /Demostración completada/);
+        assert.equal(await page.locator("#boletin-correo").inputValue(), "");
+        console.log("OK: formulario de novedades sin almacenamiento");
+
         // Los campos inválidos de contacto deben mostrar mensajes accesibles.
         await page.goto(base + "/paginas/contacto.html", {
             waitUntil: "domcontentloaded"
